@@ -69,3 +69,22 @@ def test_erro_500_nao_vaza_detalhes(app, client, engenheiro, monkeypatch):
     r = client.get("/api/atividades", headers=engenheiro)
     assert r.status_code == 500
     assert r.json == {"erro": "Erro interno do servidor."}
+
+
+def test_atualiza_titulo_descricao_prazo_e_responsavel(client, coordenador):
+    r = client.put("/api/atividades/1", headers=coordenador, json={
+        "titulo": "Novo título", "descricao": "Detalhes", "prazo": "2030-01-15", "responsavel_id": 3})
+    assert r.status_code == 200
+    assert (r.json["titulo"], r.json["descricao"], r.json["prazo"], r.json["responsavel_id"]) == \
+        ("Novo título", "Detalhes", "2030-01-15", 3)
+
+
+def test_me_e_usuarios_retornam_dados_sem_hash(client, engenheiro):
+    assert client.get("/api/me", headers=engenheiro).json["email"] == "marcos@xpto.example"
+    equipe = client.get("/api/usuarios", headers=engenheiro).json
+    assert len(equipe) == 4 and all("senha_hash" not in u for u in equipe)
+
+
+def test_rota_inexistente_retorna_404_json(client):
+    r = client.get("/api/nao-existe")
+    assert r.status_code == 404 and r.json == {"erro": "Recurso não encontrado."}
