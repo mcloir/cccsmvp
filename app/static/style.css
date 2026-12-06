@@ -14,6 +14,7 @@ body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--fundo)
   flex-wrap: wrap; gap: 8px; padding: 8px 16px; background: var(--primaria); color: #fff; z-index: 5; }
 .topo h1 { font-size: 1.15rem; margin: 0; }
 .topo nav { display: flex; gap: 8px; }
+main:focus { outline: none; } /* alvo de foco programático; controles mantêm o anel */
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
 h2 { margin-top: 8px; }
 
