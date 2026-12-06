@@ -60,3 +60,9 @@ form > .btn { margin-top: 16px; }
 
 @media (max-width: 600px) { main { padding: 12px; } .acoes { flex-direction: column; } }
 @media (prefers-reduced-motion: no-preference) { .btn { transition: filter .15s; } .btn:hover { filter: brightness(.95); } }
+
+.nota { margin: 4px 0 0; font-size: .9rem; color: #3b4756; }
+.dica { font-size: .9rem; color: #3b4756; margin: 4px 0 0; }
+select:disabled, .btn:disabled { opacity: 1; background: #e5e9ee; color: #3b4756; border-style: dashed; cursor: not-allowed; }
+dialog { max-width: 440px; width: calc(100% - 32px); border: 2px solid var(--borda); border-radius: 8px; padding: 16px; color: var(--texto); }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }

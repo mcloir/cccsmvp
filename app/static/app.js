@@ -16,6 +16,7 @@ const sessao = {
 };
 
 async function api(caminho, opcoes = {}) {
+  if (opcoes.method && opcoes.method !== "GET") $("banner").hidden = true; // evita mensagem velha na tela
   const resp = await fetch("/api" + caminho, {
     ...opcoes,
     headers: { "Content-Type": "application/json", ...(sessao.token ? { Authorization: "Bearer " + sessao.token } : {}) },
@@ -58,7 +59,10 @@ $("form-login").addEventListener("submit", async (e) => {
     sessao.token = r.token;
     $("senha").value = "";
     await abrirPainel();
-  } catch (err) { erro.textContent = err.message; erro.hidden = false; }
+  } catch (err) {
+    erro.textContent = err.message; erro.hidden = false;
+    $("senha").value = ""; $("senha").focus();
+  }
 });
 
 function sair() {
@@ -119,14 +123,22 @@ function renderCards(lista) {
     const sel = document.createElement("select"); sel.id = "st-" + a.id;
     Object.entries(STATUS).forEach(([v, x]) => sel.append(opcao(v, x.texto)));
     sel.value = a.status;
-    sel.addEventListener("change", () => atualizar(a.id, { status: sel.value }, "Status atualizado."));
+    sel.disabled = !a.pode_alterar;
+    sel.addEventListener("change", () =>
+      atualizar(a.id, { status: sel.value }, `Status de "${a.titulo}" alterado para ${STATUS[sel.value].texto}.`));
     bloco.append(lab, sel);
     const del = document.createElement("button");
     del.type = "button"; del.className = "btn"; del.textContent = "Excluir";
     del.setAttribute("aria-label", "Excluir atividade " + a.titulo);
+    del.disabled = !a.pode_alterar;
     del.addEventListener("click", () => excluir(a));
     linha.append(bloco, del);
     li.append(linha);
+    if (!a.pode_alterar) {
+      const dica = document.createElement("p"); dica.className = "dica";
+      dica.textContent = "Somente o responsável ou a coordenação podem alterar esta atividade.";
+      li.append(dica);
+    }
     return li;
   }));
 }
@@ -142,12 +154,17 @@ async function atualizar(id, corpo, msg) {
   await recarregar();
 }
 
-async function excluir(a) {
-  if (!confirm(`Excluir a atividade "${a.titulo}"? Esta ação não pode ser desfeita.`)) return;
-  try { await api("/atividades/" + a.id, { method: "DELETE" }); banner("Atividade excluída."); }
-  catch (err) { banner(err.message, true); }
-  await recarregar();
+function excluir(a) {
+  $("dlg-texto").textContent = `A atividade "${a.titulo}" será excluída definitivamente. Esta ação não pode ser desfeita.`;
+  $("dlg-ok").onclick = async () => {
+    $("dlg-excluir").close();
+    try { await api("/atividades/" + a.id, { method: "DELETE" }); banner(`Atividade "${a.titulo}" excluída.`); }
+    catch (err) { banner(err.message, true); }
+    await recarregar();
+  };
+  $("dlg-excluir").showModal();
 }
+$("dlg-cancelar").addEventListener("click", () => $("dlg-excluir").close());
 
 ["f-status", "f-resp"].forEach((id) => $(id).addEventListener("change", recarregar));
 
@@ -169,6 +186,12 @@ function dataParaISO(br) {
   if (dt.getFullYear() !== +a || dt.getMonth() !== +mes - 1 || dt.getDate() !== +d) return null;
   return `${a}-${mes}-${d}`;
 }
+
+["titulo", "prazo", "responsavel"].forEach((campo) => {
+  const alvo = { titulo: "e-titulo", prazo: "e-prazo", responsavel: "e-resp" }[campo];
+  $(campo).addEventListener("input", () => erroCampo(alvo, ""));
+  $(campo).addEventListener("change", () => erroCampo(alvo, ""));
+});
 
 function erroCampo(id, msg) { const p = $(id); p.textContent = msg || ""; p.hidden = !msg; return !!msg; }
 

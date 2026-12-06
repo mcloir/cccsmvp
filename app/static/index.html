@@ -45,7 +45,7 @@
         <textarea id="descricao" rows="3" maxlength="2000"></textarea>
 
         <label for="prazo">Prazo (DD/MM/AAAA)</label>
-        <input id="prazo" inputmode="numeric" placeholder="25/11/2026" maxlength="10" required aria-describedby="e-prazo">
+        <input id="prazo" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" required aria-describedby="e-prazo">
         <p class="erro" id="e-prazo" hidden></p>
 
         <label for="responsavel">Responsável</label>
@@ -63,7 +63,8 @@
     <!-- Tela 3: Painel (RF03 / RF04) -->
     <section id="tela-painel" aria-labelledby="t-painel" hidden>
       <h2 id="t-painel">Painel de atividades</h2>
-      <ul class="totais" id="totais" aria-label="Totais"></ul>
+      <p class="nota">Totais gerais de todas as atividades (não mudam com os filtros abaixo).</p>
+      <ul class="totais" id="totais" aria-label="Totais gerais"></ul>
 
       <div class="filtros">
         <div>
@@ -73,6 +74,7 @@
             <option value="pendente">Pendente</option>
             <option value="em_andamento">Em andamento</option>
             <option value="concluida">Concluída</option>
+            <option value="atrasadas">⚠ Atrasadas</option>
           </select>
         </div>
         <div>
@@ -85,6 +87,14 @@
       <ul class="cards" id="cards"></ul>
     </section>
   </main>
+  <dialog id="dlg-excluir" aria-labelledby="dlg-titulo">
+    <h2 id="dlg-titulo">Excluir atividade?</h2>
+    <p id="dlg-texto"></p>
+    <div class="acoes">
+      <button class="btn primario" id="dlg-ok" type="button">Excluir</button>
+      <button class="btn" id="dlg-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
   <script src="app.js"></script>
 </body>
 </html>
