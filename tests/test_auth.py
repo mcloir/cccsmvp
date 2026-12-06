@@ -1,0 +1,36 @@
+from app.models import Usuario
+
+
+def test_login_valido_retorna_token(client):
+    r = client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "demo1234"})
+    assert r.status_code == 200 and r.json["token"]
+    assert "senha_hash" not in r.json["usuario"]
+
+
+def test_login_senha_errada_e_email_inexistente_tem_mesma_resposta(client):
+    a = client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "errada"})
+    b = client.post("/api/login", json={"email": "ninguem@xpto.example", "senha": "demo1234"})
+    assert a.status_code == b.status_code == 401
+    assert a.json == b.json
+
+
+def test_payload_sql_injection_no_login_e_bloqueado(client):
+    r = client.post("/api/login", json={"email": "' OR '1'='1", "senha": "' OR '1'='1"})
+    assert r.status_code == 401 and "token" not in r.json
+
+
+def test_senha_armazenada_como_hash_e_nao_texto_puro(app):
+    u = Usuario.query.filter_by(email="ricardo@xpto.example").one()
+    assert u.senha_hash != "demo1234" and "demo1234" not in u.senha_hash
+
+
+def test_endpoints_exigem_token(client):
+    assert client.get("/api/atividades").status_code == 401
+    assert client.get("/api/atividades", headers={"Authorization": "Bearer lixo"}).status_code == 401
+
+
+def test_usuario_inativo_perde_acesso(client, coordenador, app):
+    from app.models import db
+    Usuario.query.filter_by(email="ricardo@xpto.example").one().ativo = False
+    db.session.commit()
+    assert client.get("/api/atividades", headers=coordenador).status_code == 401
