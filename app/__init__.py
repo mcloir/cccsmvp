@@ -5,6 +5,7 @@ from flask import Flask, jsonify
 from config import Config
 
 from .models import db
+from .ratelimit import LimitadorDeTentativas
 
 
 def create_app(config_override=None):
@@ -14,6 +15,9 @@ def create_app(config_override=None):
         app.config.update(config_override)
 
     db.init_app(app)
+    app.extensions["limitador_login"] = LimitadorDeTentativas(
+        app.config["LOGIN_MAX_TENTATIVAS"], app.config["LOGIN_JANELA_SEGUNDOS"]
+    )
 
     from .routes import api
 
@@ -22,6 +26,15 @@ def create_app(config_override=None):
     @app.get("/")
     def index():
         return app.send_static_file("index.html")
+
+    @app.after_request
+    def cabecalhos_de_seguranca(resp):
+        # CSP restritiva: só recursos do próprio domínio (defesa em profundidade contra XSS).
+        resp.headers.setdefault("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+        return resp
 
     @app.errorhandler(404)
     def nao_encontrado(_):
