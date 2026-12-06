@@ -64,6 +64,21 @@ Em ambientes reais, defina um `JWT_SECRET` longo e aleatório (ex.: `$env:JWT_SE
 - **Cobertura:** 99% (`pytest-cov`); o pipeline falha se ficar abaixo de 85% (`pytest.ini`).
 - **CI:** `.github/workflows/ci.yml` (GitHub Actions) roda toda a suíte a cada push na `main` e a cada Pull Request.
 
+## Deploy (Render) e monitoramento
+
+**Publicação:** o arquivo `render.yaml` descreve o serviço (Render, plano gratuito, `gunicorn run:app`).
+1. No Render: *New + > Blueprint* e conecte o repositório `mcloir/cccsmvp`.
+2. Informe `DEMO_SENHA` (senha dos usuários fictícios de demonstração). `JWT_SECRET` é gerado automaticamente.
+3. A cada push na `main` o Render refaz o deploy. A URL pública fica no painel do serviço.
+
+> Plano gratuito: o serviço "dorme" sem tráfego (primeira resposta pode levar ~1 min) e o SQLite é efêmero
+> (dados voltam ao estado de demonstração a cada novo deploy). Para uso real, usar PostgreSQL gerenciado.
+
+**Monitoramento:** `GET /api/health` confere aplicação e banco (200 `{"status":"ok"}` ou 503). O workflow
+`.github/workflows/monitor.yml` chama esse endpoint a cada 10 minutos; se não responder `ok`, o run fica
+**vermelho (DOWN)** e o GitHub avisa por e-mail. Para ativar: *Settings > Secrets and variables > Actions >
+Variables* e criar `PROD_URL` com a URL pública (ex.: `https://cccsmvp.onrender.com`).
+
 ## Convenção de commits
 
 Mensagens semânticas: `feat:` funcionalidade, `fix:` correção, `docs:` documentação, `test:` testes.
