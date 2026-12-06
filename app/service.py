@@ -78,7 +78,13 @@ def _aplicar_status(atividade, status):
     atividade.concluida_em = datetime.now(timezone.utc) if status == "concluida" else None
 
 
+def _esta_atrasada(atividade):
+    return atividade.status != "concluida" and atividade.prazo < date.today()
+
+
 def listar(status=None, responsavel_id=None):
+    if status == "atrasadas":  # filtro derivado: não é um status armazenado
+        return [a for a in repo.listar_atividades(None, responsavel_id) if _esta_atrasada(a)]
     if status and status not in STATUS_VALIDOS:
         raise ErroDeNegocio(f"Status inválido. Use: {', '.join(STATUS_VALIDOS)}.")
     return repo.listar_atividades(status, responsavel_id)
@@ -88,12 +94,16 @@ def criar(dados):
     prazo = _prazo(dados.get("prazo"))
     if prazo < date.today():
         raise ErroDeNegocio("O prazo não pode estar no passado.")
+    titulo = _titulo(dados.get("titulo"))
+    responsavel = _responsavel(dados.get("responsavel_id"))
+    if repo.existe_aberta_com_titulo(titulo, responsavel.id):
+        raise ErroDeNegocio("Já existe uma atividade em aberto com este título para este responsável.", 409)
     atividade = Atividade(
-        titulo=_titulo(dados.get("titulo")),
+        titulo=titulo,
         descricao=_descricao(dados.get("descricao")),
         prazo=prazo,
         status="pendente",
-        responsavel_id=_responsavel(dados.get("responsavel_id")).id,
+        responsavel_id=responsavel.id,
     )
     return repo.salvar(atividade)
 
@@ -119,13 +129,12 @@ def excluir(usuario, atividade_id):
 
 def resumo():
     todas = repo.listar_atividades()
-    hoje = date.today()
     return {
         "total": len(todas),
         "pendente": sum(a.status == "pendente" for a in todas),
         "em_andamento": sum(a.status == "em_andamento" for a in todas),
         "concluida": sum(a.status == "concluida" for a in todas),
-        "atrasadas": sum(a.status != "concluida" and a.prazo < hoje for a in todas),
+        "atrasadas": sum(_esta_atrasada(a) for a in todas),
     }
 
 

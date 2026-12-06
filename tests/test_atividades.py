@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 
 def nova(client, headers, **extra):
-    corpo = {"titulo": "Revisão Planta Bloco B", "prazo": (date.today() + timedelta(days=5)).isoformat(),
+    corpo = {"titulo": "Revisão Fachada Sul", "prazo": (date.today() + timedelta(days=5)).isoformat(),
              "responsavel_id": 2, **extra}
     return client.post("/api/atividades", headers=headers, json=corpo)
 
@@ -88,3 +88,27 @@ def test_me_e_usuarios_retornam_dados_sem_hash(client, engenheiro):
 def test_rota_inexistente_retorna_404_json(client):
     r = client.get("/api/nao-existe")
     assert r.status_code == 404 and r.json == {"erro": "Recurso não encontrado."}
+
+
+def test_filtro_atrasadas_lista_so_abertas_com_prazo_vencido(client, engenheiro):
+    lista = client.get("/api/atividades?status=atrasadas", headers=engenheiro).json
+    assert [a["titulo"] for a in lista] == ["Compatibilizar projeto hidráulico"]
+    assert all(a["atrasada"] for a in lista)
+
+
+def test_titulo_duplicado_em_aberto_retorna_409(client, engenheiro):
+    r = nova(client, engenheiro, titulo="revisão planta bloco b")  # igual ao do seed, sem diferenciar caixa
+    assert r.status_code == 409 and "Já existe" in r.json["erro"]
+
+
+def test_titulo_igual_de_atividade_concluida_ou_de_outro_responsavel_e_permitido(client, engenheiro):
+    # concluída (Bruno) -> permitido repetir o título
+    assert nova(client, engenheiro, titulo="Backup do servidor de projetos", responsavel_id=4).status_code == 201
+    # mesmo título de atividade aberta, mas outro responsável -> permitido
+    assert nova(client, engenheiro, titulo="Revisão Planta Bloco B", responsavel_id=3).status_code == 201
+
+
+def test_lista_informa_pode_alterar_conforme_o_perfil(client, engenheiro, coordenador):
+    por_id = {a["id"]: a["pode_alterar"] for a in client.get("/api/atividades", headers=engenheiro).json}
+    assert por_id == {1: True, 2: False, 3: False}   # Marcos só altera a própria
+    assert all(a["pode_alterar"] for a in client.get("/api/atividades", headers=coordenador).json)
