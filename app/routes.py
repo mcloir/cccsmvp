@@ -37,6 +37,17 @@ def login():
     return jsonify(token=gerar_token(usuario), usuario=usuario.to_dict())
 
 
+@api.post("/acesso-academico")
+def acesso_academico():
+    """Sessão do perfil de demonstração, sem credenciais (finalidade acadêmica, dados fictícios)."""
+    if not current_app.config["ACESSO_ACADEMICO"]:
+        return jsonify(erro="Acesso acadêmico desativado. Use e-mail e senha."), 403
+    usuario = Usuario.query.filter_by(email=current_app.config["ACESSO_ACADEMICO_EMAIL"], ativo=True).first()
+    if usuario is None:
+        return jsonify(erro="Perfil de demonstração indisponível."), 503
+    return jsonify(token=gerar_token(usuario), usuario=usuario.to_dict())
+
+
 @api.get("/me")
 @login_obrigatorio
 def me():

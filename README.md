@@ -14,7 +14,7 @@ Conexão com o **ODS 8 — Trabalho Decente e Crescimento Econômico**.
 
 | Requisito | Descrição | Onde |
 |---|---|---|
-| RF01 | Login por e-mail corporativo e senha (JWT) | `app/security.py`, `POST /api/login` |
+| RF01 | Autenticação JWT (e-mail/senha na API; no modo acadêmico, aviso "Ciente" abre o perfil de demonstração) | `app/security.py`, `POST /api/login` |
 | RF02 | Cadastro de atividade (título, prazo, responsável) → HTTP 201 | `POST /api/atividades` |
 | RF03 | Atualizar status: `pendente`, `em_andamento`, `concluida` | `PUT /api/atividades/<id>` |
 | RF04 | Filtrar por status e responsável (query params) | `GET /api/atividades?status=&responsavel_id=` |
@@ -47,8 +47,13 @@ python -m venv .venv
 .\.venv\Scripts\python run.py      # abre em http://127.0.0.1:5000
 ```
 
-Login de demonstração (dados fictícios): `ricardo@xpto.example` / `demo1234`
-(também `marcos@`, `ana@`, `bruno@` — mesma senha).
+**Acesso acadêmico (padrão):** por finalidade acadêmica **não há tela de login**. Ao abrir o app aparece um aviso;
+ao clicar em **Ciente**, o usuário entra com o perfil de demonstração (`ricardo@xpto.example`, coordenador) via
+`POST /api/acesso-academico`. Os dados são fictícios.
+
+Para exigir e-mail e senha (uso real), defina `ACESSO_ACADEMICO=0`; o endpoint passa a responder 403 e o login
+por `POST /api/login` (JWT, hash, limite de tentativas) continua disponível na API. Senha dos usuários fictícios
+no ambiente local: `demo1234` (em produção, `DEMO_SENHA`).
 
 Configuração: o app lê as variáveis de ambiente `JWT_SECRET` e `DATABASE_URL` (veja `.env.example`).
 Em ambientes reais, defina um `JWT_SECRET` longo e aleatório (ex.: `$env:JWT_SECRET = "..."` antes de `run.py`).

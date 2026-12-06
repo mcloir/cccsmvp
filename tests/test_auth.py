@@ -58,3 +58,22 @@ def test_respostas_trazem_cabecalhos_de_seguranca(client):
     h = client.get("/").headers
     assert "default-src 'self'" in h["Content-Security-Policy"]
     assert h["X-Content-Type-Options"] == "nosniff" and h["X-Frame-Options"] == "DENY"
+
+
+def test_acesso_academico_entrega_sessao_do_perfil_de_demonstracao(client):
+    r = client.post("/api/acesso-academico")
+    assert r.status_code == 200 and r.json["usuario"]["email"] == "ricardo@xpto.example"
+    h = {"Authorization": "Bearer " + r.json["token"]}
+    assert client.get("/api/atividades", headers=h).status_code == 200
+
+
+def test_acesso_academico_pode_ser_desativado(app, client):
+    app.config["ACESSO_ACADEMICO"] = False
+    r = client.post("/api/acesso-academico")
+    assert r.status_code == 403
+    assert client.get("/api/atividades").status_code == 401  # sem token continua bloqueado
+
+
+def test_acesso_academico_sem_perfil_retorna_503(app, client):
+    app.config["ACESSO_ACADEMICO_EMAIL"] = "naoexiste@xpto.example"
+    assert client.post("/api/acesso-academico").status_code == 503

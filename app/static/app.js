@@ -49,20 +49,15 @@ function opcao(valor, texto) {
   return o;
 }
 
-/* ---------- Login (RF01) ---------- */
-$("form-login").addEventListener("submit", async (e) => {
-  e.preventDefault();
+/* ---------- Aviso acadêmico (sem login) ---------- */
+$("btn-ciente").addEventListener("click", async () => {
   const erro = $("erro-login");
   erro.hidden = true;
   try {
-    const r = await api("/login", { method: "POST", body: { email: $("email").value, senha: $("senha").value } });
+    const r = await api("/acesso-academico", { method: "POST" });
     sessao.token = r.token;
-    $("senha").value = "";
     await abrirPainel();
-  } catch (err) {
-    erro.textContent = err.message; erro.hidden = false;
-    $("senha").value = ""; $("senha").focus();
-  }
+  } catch (err) { erro.textContent = err.message; erro.hidden = false; }
 });
 
 function sair() {
