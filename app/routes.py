@@ -1,6 +1,7 @@
 """Camada de interface HTTP: só traduz requisição/resposta; regras ficam no service."""
 from flask import Blueprint, g, jsonify, request
 
+from . import service
 from .models import Usuario
 from .security import gerar_token, login_obrigatorio, senha_confere
 
@@ -23,3 +24,49 @@ def login():
 @login_obrigatorio
 def me():
     return jsonify(g.usuario.to_dict())
+
+
+@api.errorhandler(service.ErroDeNegocio)
+def erro_de_negocio(e):
+    return jsonify(erro=e.mensagem), e.codigo
+
+
+@api.get("/usuarios")
+@login_obrigatorio
+def usuarios():
+    return jsonify([u.to_dict() for u in service.equipe()])
+
+
+@api.get("/atividades")
+@login_obrigatorio
+def listar_atividades():
+    responsavel = request.args.get("responsavel_id", type=int)
+    atividades = service.listar(request.args.get("status") or None, responsavel)
+    return jsonify([a.to_dict() for a in atividades])
+
+
+@api.post("/atividades")
+@login_obrigatorio
+def criar_atividade():
+    atividade = service.criar(request.get_json(silent=True) or {})
+    return jsonify(atividade.to_dict()), 201
+
+
+@api.put("/atividades/<int:atividade_id>")
+@login_obrigatorio
+def atualizar_atividade(atividade_id):
+    atividade = service.atualizar(g.usuario, atividade_id, request.get_json(silent=True) or {})
+    return jsonify(atividade.to_dict())
+
+
+@api.delete("/atividades/<int:atividade_id>")
+@login_obrigatorio
+def excluir_atividade(atividade_id):
+    service.excluir(g.usuario, atividade_id)
+    return "", 204
+
+
+@api.get("/resumo")
+@login_obrigatorio
+def resumo():
+    return jsonify(service.resumo())
