@@ -8,4 +8,5 @@ class Config:
     JWT_EXPIRA_MINUTOS = 30
     LOGIN_MAX_TENTATIVAS = 5
     LOGIN_JANELA_SEGUNDOS = 300
+    AUTO_SEED = os.environ.get("AUTO_SEED", "0") == "1"  # popula usuários de demonstração se o banco estiver vazio
     DEBUG = False

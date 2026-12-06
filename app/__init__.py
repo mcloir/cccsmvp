@@ -47,4 +47,10 @@ def create_app(config_override=None):
 
     with app.app_context():
         db.create_all()
+        if app.config["AUTO_SEED"]:
+            import seed
+
+            if seed.SENHA_DEMO == "demo1234" and not app.testing:
+                raise RuntimeError("Defina DEMO_SENHA: a senha padrão não pode ser usada com AUTO_SEED em produção.")
+            seed.popular()
     return app

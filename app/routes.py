@@ -1,11 +1,22 @@
 """Camada de interface HTTP: só traduz requisição/resposta; regras ficam no service."""
 from flask import Blueprint, current_app, g, jsonify, request
+from sqlalchemy import text
 
 from . import service
-from .models import Usuario
+from .models import Usuario, db
 from .security import gerar_token, login_obrigatorio, senha_confere
 
 api = Blueprint("api", __name__)
+
+
+@api.get("/health")
+def health():
+    """Verificação de saúde para monitoramento: confere se a aplicação e o banco respondem."""
+    try:
+        db.session.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001 - qualquer falha de banco = serviço indisponível
+        return jsonify(status="indisponivel"), 503
+    return jsonify(status="ok")
 
 
 @api.post("/login")
