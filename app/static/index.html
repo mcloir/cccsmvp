@@ -20,17 +20,18 @@
   <main id="principal" tabindex="-1">
     <div id="banner" role="status" aria-live="polite" hidden></div>
 
-    <!-- Tela 1: Login (RF01) -->
+    <!-- Tela 1: Aviso de uso acadêmico (substitui o login) -->
     <section id="tela-login" aria-labelledby="t-login">
-      <h2 id="t-login">Entrar</h2>
-      <form id="form-login" novalidate>
-        <label for="email">E-mail corporativo</label>
-        <input id="email" type="email" autocomplete="username" required>
-        <label for="senha">Senha</label>
-        <input id="senha" type="password" autocomplete="current-password" required>
+      <h2 id="t-login">Aviso: uso acadêmico</h2>
+      <div class="aviso">
+        <p>Este sistema é um projeto acadêmico da disciplina <strong>Projeto de Software</strong>
+        (Gestão de Atividades Internas — Construtora XPTO).</p>
+        <p>Para essa finalidade, <strong>não será solicitado login</strong>. Ao clicar em
+        <strong>Ciente</strong>, você entra com um perfil de demonstração. Todos os dados exibidos são
+        fictícios e podem ser reiniciados a qualquer momento.</p>
         <p class="erro" id="erro-login" role="alert" hidden></p>
-        <button class="btn primario" type="submit">Entrar</button>
-      </form>
+        <button class="btn primario" id="btn-ciente" type="button">Ciente</button>
+      </div>
     </section>
 
     <!-- Tela 2: Cadastro de atividade (RF02) -->
