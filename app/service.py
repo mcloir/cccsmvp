@@ -14,13 +14,28 @@ class ErroDeNegocio(Exception):
         self.codigo = codigo
 
 
-def _texto(valor, campo, obrigatorio, maximo):
-    texto = " ".join(str(valor or "").split()) if campo != "descricao" else str(valor or "").strip()
-    if obrigatorio and not texto:
-        raise ErroDeNegocio(f"O campo '{campo}' é obrigatório.")
+LIMITE_TITULO = 150
+LIMITE_DESCRICAO = 2000
+
+
+def _validar_tamanho(texto, campo, maximo):
     if len(texto) > maximo:
         raise ErroDeNegocio(f"O campo '{campo}' excede {maximo} caracteres.")
     return texto
+
+
+def _titulo(valor):
+    """Título obrigatório; espaços repetidos/quebras de linha são normalizados."""
+    texto = " ".join(str(valor or "").split())
+    if not texto:
+        raise ErroDeNegocio("O campo 'titulo' é obrigatório.")
+    return _validar_tamanho(texto, "titulo", LIMITE_TITULO)
+
+
+def _descricao(valor):
+    """Descrição opcional; preserva quebras de linha. Vazio vira None."""
+    texto = _validar_tamanho(str(valor or "").strip(), "descricao", LIMITE_DESCRICAO)
+    return texto or None
 
 
 def _prazo(valor):
@@ -74,8 +89,8 @@ def criar(dados):
     if prazo < date.today():
         raise ErroDeNegocio("O prazo não pode estar no passado.")
     atividade = Atividade(
-        titulo=_texto(dados.get("titulo"), "titulo", True, 150),
-        descricao=_texto(dados.get("descricao"), "descricao", False, 2000) or None,
+        titulo=_titulo(dados.get("titulo")),
+        descricao=_descricao(dados.get("descricao")),
         prazo=prazo,
         status="pendente",
         responsavel_id=_responsavel(dados.get("responsavel_id")).id,
@@ -86,9 +101,9 @@ def criar(dados):
 def atualizar(usuario, atividade_id, dados):
     atividade = _carregar_com_permissao(usuario, atividade_id)
     if "titulo" in dados:
-        atividade.titulo = _texto(dados["titulo"], "titulo", True, 150)
+        atividade.titulo = _titulo(dados["titulo"])
     if "descricao" in dados:
-        atividade.descricao = _texto(dados["descricao"], "descricao", False, 2000) or None
+        atividade.descricao = _descricao(dados["descricao"])
     if "prazo" in dados:
         atividade.prazo = _prazo(dados["prazo"])
     if "responsavel_id" in dados:

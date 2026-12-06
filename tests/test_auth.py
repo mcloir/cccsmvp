@@ -34,3 +34,27 @@ def test_usuario_inativo_perde_acesso(client, coordenador, app):
     Usuario.query.filter_by(email="ricardo@xpto.example").one().ativo = False
     db.session.commit()
     assert client.get("/api/atividades", headers=coordenador).status_code == 401
+
+
+def test_login_e_bloqueado_com_429_apos_tentativas_excessivas(client):
+    for _ in range(5):
+        assert client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "x"}).status_code == 401
+    # Mesmo a senha correta fica bloqueada durante a janela (impede força bruta).
+    r = client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "demo1234"})
+    assert r.status_code == 429
+    # Outro e-mail não é afetado.
+    assert client.post("/api/login", json={"email": "ana@xpto.example", "senha": "demo1234"}).status_code == 200
+
+
+def test_login_correto_zera_contador_de_falhas(client):
+    for _ in range(4):
+        client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "x"})
+    assert client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "demo1234"}).status_code == 200
+    for _ in range(4):
+        assert client.post("/api/login", json={"email": "ricardo@xpto.example", "senha": "x"}).status_code == 401
+
+
+def test_respostas_trazem_cabecalhos_de_seguranca(client):
+    h = client.get("/").headers
+    assert "default-src 'self'" in h["Content-Security-Policy"]
+    assert h["X-Content-Type-Options"] == "nosniff" and h["X-Frame-Options"] == "DENY"

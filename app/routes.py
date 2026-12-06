@@ -1,5 +1,5 @@
 """Camada de interface HTTP: só traduz requisição/resposta; regras ficam no service."""
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 
 from . import service
 from .models import Usuario
@@ -13,10 +13,16 @@ def login():
     dados = request.get_json(silent=True) or {}
     email = str(dados.get("email", "")).strip().lower()
     senha = str(dados.get("senha", ""))
+    chave = f"{request.remote_addr}|{email}"
+    limitador = current_app.extensions["limitador_login"]
+    if limitador.bloqueado(chave):
+        return jsonify(erro="Muitas tentativas. Aguarde alguns minutos."), 429
     usuario = Usuario.query.filter_by(email=email, ativo=True).first()
     # Mesma mensagem para e-mail inexistente e senha errada (não revela contas).
     if usuario is None or not senha_confere(usuario.senha_hash, senha):
+        limitador.registrar_falha(chave)
         return jsonify(erro="E-mail ou senha inválidos."), 401
+    limitador.limpar(chave)
     return jsonify(token=gerar_token(usuario), usuario=usuario.to_dict())
 
 
