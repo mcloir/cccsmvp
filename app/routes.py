@@ -32,6 +32,12 @@ def me():
     return jsonify(g.usuario.to_dict())
 
 
+def _serializar(atividade):
+    dados = atividade.to_dict()
+    dados["pode_alterar"] = service.pode_alterar(g.usuario, atividade)  # o front desabilita controles
+    return dados
+
+
 @api.errorhandler(service.ErroDeNegocio)
 def erro_de_negocio(e):
     return jsonify(erro=e.mensagem), e.codigo
@@ -48,21 +54,21 @@ def usuarios():
 def listar_atividades():
     responsavel = request.args.get("responsavel_id", type=int)
     atividades = service.listar(request.args.get("status") or None, responsavel)
-    return jsonify([a.to_dict() for a in atividades])
+    return jsonify([_serializar(a) for a in atividades])
 
 
 @api.post("/atividades")
 @login_obrigatorio
 def criar_atividade():
     atividade = service.criar(request.get_json(silent=True) or {})
-    return jsonify(atividade.to_dict()), 201
+    return jsonify(_serializar(atividade)), 201
 
 
 @api.put("/atividades/<int:atividade_id>")
 @login_obrigatorio
 def atualizar_atividade(atividade_id):
     atividade = service.atualizar(g.usuario, atividade_id, request.get_json(silent=True) or {})
-    return jsonify(atividade.to_dict())
+    return jsonify(_serializar(atividade))
 
 
 @api.delete("/atividades/<int:atividade_id>")
