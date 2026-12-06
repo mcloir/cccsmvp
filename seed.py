@@ -1,11 +1,13 @@
 """Popula o banco com dados FICTÍCIOS de demonstração (equipe da Construtora XPTO)."""
+import os
 from datetime import date, timedelta
 
 from app import create_app
 from app.models import Atividade, Usuario, db
 from app.security import hash_senha
 
-SENHA_DEMO = "demo1234"  # apenas para demonstração local
+# Local: "demo1234". Em produção, defina DEMO_SENHA (nunca use a senha padrão em um site público).
+SENHA_DEMO = os.environ.get("DEMO_SENHA", "demo1234")
 
 
 def popular():
@@ -29,7 +31,7 @@ def popular():
         Atividade(titulo="Backup do servidor de projetos", prazo=hoje - timedelta(days=5), status="concluida", responsavel_id=equipe[3].id),
     ])
     db.session.commit()
-    print(f"Banco populado. Login de demonstração: ricardo@xpto.example / {SENHA_DEMO}")
+    print("Banco populado com usuários fictícios (ricardo@, marcos@, ana@, bruno@ xpto.example).")
 
 
 if __name__ == "__main__":

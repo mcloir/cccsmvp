@@ -1,0 +1,18 @@
+# Blueprint do Render (render.com): New + > Blueprint > conectar o repositório.
+services:
+  - type: web
+    name: cccsmvp
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT --workers 1 --timeout 60
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: JWT_SECRET
+        generateValue: true      # segredo aleatório, nunca versionado
+      - key: AUTO_SEED
+        value: "1"               # cria usuários FICTÍCIOS se o banco estiver vazio
+      - key: DEMO_SENHA
+        sync: false              # você informa no painel do Render (não vai para o Git)

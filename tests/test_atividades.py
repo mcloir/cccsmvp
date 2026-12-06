@@ -1,3 +1,5 @@
+import pytest
+
 from datetime import date, timedelta
 
 
@@ -112,3 +114,27 @@ def test_lista_informa_pode_alterar_conforme_o_perfil(client, engenheiro, coorde
     por_id = {a["id"]: a["pode_alterar"] for a in client.get("/api/atividades", headers=engenheiro).json}
     assert por_id == {1: True, 2: False, 3: False}   # Marcos só altera a própria
     assert all(a["pode_alterar"] for a in client.get("/api/atividades", headers=coordenador).json)
+
+
+def test_health_responde_ok_sem_autenticacao(client):
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json == {"status": "ok"}
+
+
+def test_health_retorna_503_quando_banco_falha(client, monkeypatch):
+    def quebra(*a, **k):
+        raise RuntimeError("banco fora")
+    monkeypatch.setattr("app.routes.db.session.execute", quebra)
+    r = client.get("/api/health")
+    assert r.status_code == 503 and r.json == {"status": "indisponivel"}
+
+
+def test_auto_seed_popula_banco_vazio_e_exige_senha_propria_fora_de_testes():
+    from app import create_app
+    from app.models import Usuario
+
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "AUTO_SEED": True, "TESTING": True})
+    with app.app_context():
+        assert Usuario.query.count() == 4
+    with pytest.raises(RuntimeError, match="DEMO_SENHA"):
+        create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "AUTO_SEED": True})

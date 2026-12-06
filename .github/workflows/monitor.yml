@@ -1,0 +1,29 @@
+name: Monitoramento (uptime)
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # a cada 10 minutos
+  workflow_dispatch:
+
+jobs:
+  verificar-disponibilidade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checar /api/health em produção
+        env:
+          PROD_URL: ${{ vars.PROD_URL }}
+        run: |
+          if [ -z "$PROD_URL" ]; then
+            echo "::notice::Defina a variável de repositório PROD_URL (Settings > Variables) para ativar o monitor."
+            exit 0
+          fi
+          URL="${PROD_URL%/}/api/health"
+          # Até 3 tentativas: o plano gratuito pode demorar ~1 min para acordar.
+          if resposta=$(curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 "$URL") \
+             && echo "$resposta" | grep -q '"status":"ok"'; then
+            echo "### 🟢 UP — $URL respondeu: $resposta" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 🔴 DOWN — $URL não respondeu 'ok' em $(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Serviço indisponível: $URL"
+            exit 1   # run vermelho + e-mail de falha do GitHub = alerta de downtime
+          fi
