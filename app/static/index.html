@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestão de Atividades Internas — Construtora XPTO</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="pular" href="#principal">Ir para o conteúdo</a>
+
+  <header class="topo" id="topo" hidden>
+    <h1>Atividades XPTO</h1>
+    <nav aria-label="Principal">
+      <button class="btn primario" id="btn-nova" type="button">+ Nova Tarefa</button>
+      <button class="btn" id="btn-sair" type="button">Sair</button>
+    </nav>
+  </header>
+
+  <main id="principal" tabindex="-1">
+    <div id="banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Tela 1: Login (RF01) -->
+    <section id="tela-login" aria-labelledby="t-login">
+      <h2 id="t-login">Entrar</h2>
+      <form id="form-login" novalidate>
+        <label for="email">E-mail corporativo</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required>
+        <p class="erro" id="erro-login" role="alert" hidden></p>
+        <button class="btn primario" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <!-- Tela 2: Cadastro de atividade (RF02) -->
+    <section id="tela-nova" aria-labelledby="t-nova" hidden>
+      <h2 id="t-nova">Nova atividade</h2>
+      <form id="form-nova" novalidate>
+        <label for="titulo">Título</label>
+        <input id="titulo" maxlength="150" required aria-describedby="e-titulo">
+        <p class="erro" id="e-titulo" hidden></p>
+
+        <label for="descricao">Descrição (opcional)</label>
+        <textarea id="descricao" rows="3" maxlength="2000"></textarea>
+
+        <label for="prazo">Prazo (DD/MM/AAAA)</label>
+        <input id="prazo" inputmode="numeric" placeholder="25/11/2026" maxlength="10" required aria-describedby="e-prazo">
+        <p class="erro" id="e-prazo" hidden></p>
+
+        <label for="responsavel">Responsável</label>
+        <select id="responsavel" required aria-describedby="e-resp"></select>
+        <p class="erro" id="e-resp" hidden></p>
+
+        <p class="erro" id="erro-nova" role="alert" hidden></p>
+        <div class="acoes">
+          <button class="btn primario" type="submit">Salvar</button>
+          <button class="btn" id="btn-cancelar" type="button">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tela 3: Painel (RF03 / RF04) -->
+    <section id="tela-painel" aria-labelledby="t-painel" hidden>
+      <h2 id="t-painel">Painel de atividades</h2>
+      <ul class="totais" id="totais" aria-label="Totais"></ul>
+
+      <div class="filtros">
+        <div>
+          <label for="f-status">Status</label>
+          <select id="f-status">
+            <option value="">Todos</option>
+            <option value="pendente">Pendente</option>
+            <option value="em_andamento">Em andamento</option>
+            <option value="concluida">Concluída</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-resp">Responsável</label>
+          <select id="f-resp"><option value="">Todos</option></select>
+        </div>
+      </div>
+
+      <p id="vazio" hidden>Nenhuma atividade encontrada para este filtro.</p>
+      <ul class="cards" id="cards"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
